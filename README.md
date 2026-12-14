@@ -1,251 +1,110 @@
-# School Clinic Management — Frontend
+# School Clinic System — Frontend
 
-The staff-facing web app for the School Clinic Management System: a landing
-page, login, and role-aware dashboard for admins, doctors, nurses, and staff
-to manage patients, visits, appointments, medicines, purchase requests,
-reports, and audit logs.
+The frontend is the web application for the School Clinic System. It is built
+with React, TypeScript, and Vite, and communicates with the backend through the
+`/api` path.
 
-Built with React 19, TypeScript, Vite, React Router, and Tailwind CSS.
+## Clone the repository
 
----
+```bash
+git clone --branch nurseDashboard --single-branch https://github.com/g13-ter/clinicFrontend.git
+cd clinicFrontend
+```
 
-## Live Deployment
+If you cloned the complete School Clinic System, initialize both application
+submodules from the project root instead:
 
-- **Frontend (Vercel):** https://clinic-frontend-git-nursedashboard-scms2.vercel.app/login
-- **Backend (Render):** https://clinicbackend-1-slng.onrender.com
+```bash
+git submodule update --init --recursive
+```
 
-This is a Vercel **branch preview** deployment (note the `-git-nursedashboard-`
-in the URL). It will change once this branch is merged to production, and
-any new branch gets its own preview URL. The backend's `CLIENT_ORIGIN` env
-var must include whichever frontend URL you're testing from, or login will
-fail with a `403 Request origin is not allowed`.
+## Requirements
 
-All API calls are relative (`/api/...`) and go through the rewrite in
-`vercel.json`, which forwards them server-side to the Render backend above.
-From the browser's point of view this makes every request same-origin —
-no CORS, and cookies stay scoped correctly to the Vercel domain. See
-`vercel.json` below.
+- Node.js 22 or newer and npm
+- The School Clinic backend running locally for login and application data
 
----
+Follow the backend's [`README.md`](https://github.com/g13-ter/clinicBackend/blob/develop/README.md)
+to connect MongoDB, configure the backend, and create the initial administrator
+account.
 
-## Tech stack
+## Install and start the frontend
 
-- **React 19 + TypeScript** — UI
-- **Vite** — dev server & build tool
-- **React Router 7** — client-side routing, role-gated via `ProtectedRoute`
-- **Tailwind CSS 4** — styling
-- **Vitest + jsdom** — unit/component testing
-- **ESLint + typescript-eslint** — linting
-
----
-
-## Run locally
-
-### Prerequisites
-
-- Node.js 22 or newer
-- npm
-- The backend configured and connected to MongoDB; follow
-  [the backend setup guide](../backend/README.md#run-locally) first
-
-### 1. Install dependencies
-
-From the `frontend` directory:
+From the frontend directory, install the locked dependencies:
 
 ```bash
 npm ci
 ```
 
-Use `npm install` instead when you intentionally want to update dependencies or
-the lockfile.
-
-### 2. Start the backend
-
-In one terminal, from `backend/`:
+Start the Vite development server:
 
 ```bash
 npm run dev
 ```
 
-Wait until <http://localhost:5000/api/health/ready> reports that the database is
-connected. The frontend cannot log in or load clinic data without the API.
+Open <http://localhost:5173>. During local development, Vite forwards requests
+to `/api` to the backend at `http://127.0.0.1:5000`; no frontend environment
+file is needed for the default setup.
 
-### 3. Start the frontend
+### Start the complete system locally
 
-In a second terminal, from `frontend/`:
+Run the backend in one terminal and leave it running:
 
 ```bash
+cd clinicBackend
 npm run dev
 ```
 
-Open <http://localhost:5173>. Sign in using the account created with the
-backend's `npm run seed-admin` command. The default local credentials are
-`admin@clinic.com` / `admin123` unless they were changed in `backend/.env`.
-
-No frontend environment file is needed for local development. All browser
-requests use `/api`, and Vite proxies that path to
-`http://127.0.0.1:5000` as configured in `vite.config.ts`.
-
-### Start both apps with one command
-
-After installing dependencies in both directories and configuring
-`backend/.env`, you can start the complete system from the repository root:
+In a second terminal, run the frontend:
 
 ```bash
+cd clinicFrontend
 npm run dev
 ```
 
-The root script starts the backend, waits for its readiness endpoint, and then
-starts Vite. Press `Ctrl+C` to stop both processes.
+If you are working in the complete project checkout, start both from the
+project root with `npm run dev` after installing dependencies and configuring
+the backend. See the root README for those steps.
 
-### Production preview
+## Configuration
 
-```bash
-npm run build
-npm run preview
-```
+Local development uses the `/api` route and the proxy in `vite.config.ts`. If
+the backend listens on a port other than 5000, update that proxy target to
+match.
 
-This serves the optimized frontend assets for a UI check. Vite's preview
-server does not proxy `/api`; a fully working production-style preview also
-needs a reverse proxy configured like the deployment described below.
+For the Vercel deployment, the API proxy in `api/proxy.ts` requires these
+environment variables:
 
-### Common local problems
+| Variable | Vercel environment | Purpose |
+| --- | --- | --- |
+| `LOGIN_PROXY_SECRET` | All Environments | Private random secret shared with the backend's `LOGIN_PROXY_SECRET`. Keep it server-side; never expose it through a `VITE_*` variable. |
+| `BACKEND_API_URL` | All Environments | Backend API base URL ending in `/api`, such as `https://api.example.com/api`. Read by the server-side proxy in `api/proxy.ts`. |
+| `VITE_API_URL` | Production and Preview | Optional frontend API base URL, expected to end in `/api`. It is declared in `src/vite-env.d.ts`, but the current app code does not read it; requests use the relative `/api` path and the Vercel proxy instead. |
 
-- **Vite shows a proxy/network error:** make sure the backend is running on
-  port `5000` and its readiness endpoint returns `200`.
-- **Login fails:** seed an administrator, verify the credentials, and check the
-  backend terminal for errors.
-- **Port 5173 is already in use:** stop the other Vite process. If Vite selects
-  a different port, add that exact origin to `CLIENT_ORIGIN` in `backend/.env`
-  and restart the backend.
-- **API runs on another port:** update the `/api` proxy target in
-  `vite.config.ts` to match it.
+Set these in the Vercel project settings. `VITE_API_URL` is exposed to browser
+builds when used, so never put secrets in it. The proxy secret must stay
+server-side and must never be committed. Add the deployed frontend URL to the
+backend's `CLIENT_ORIGIN` setting. See the backend README for production
+requirements.
 
-## Available scripts
+## Available commands
 
-| Script | What it does |
-|---|---|
-| `npm run dev` | Starts the Vite dev server with HMR |
-| `npm run build` | Type-checks (`tsc -b`) then builds for production (`dist/`) |
-| `npm run preview` | Serves the production build locally |
-| `npm test` | Runs the Vitest suite once |
-| `npm run test:watch` | Runs Vitest in watch mode |
-| `npm run lint` | Runs ESLint |
-| `npm run check` | Lint (zero warnings) + tests + build — run before pushing |
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the local Vite development server |
+| `npm run build` | Type-check and create the production build in `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run the frontend test suite once |
 
----
+## Troubleshooting
 
-## Roles & access
-
-Every route is gated by role through `ProtectedRoute` and the
-`ROUTE_ACCESS` map in `src/config/permissions.ts`, mirroring the backend's
-RBAC model:
-
-| Role | Can access |
-|---|---|
-| `superadmin` | Dashboard, Users, Role Permissions, Audit Log, Settings, Profile |
-| `admin` | Dashboard, Students, Appointments, Purchase Requests, Users, Reports, Audit Log, Settings |
-| `doctor` | Dashboard, Clinical Care, Students, Student Queue, Appointments, Inventory |
-| `nurse` | Dashboard, Clinical Care, Students, Student Queue, Appointments, Inventory, Purchase Requests, Reports |
-| `staff` | Dashboard, Students, Student Queue, Appointments |
-
-`/` (landing page) and `/login` are public. Everything else redirects to
-`/login` if there's no valid session, or to `/dashboard` if the logged-in
-user's role isn't allowed on that route.
-
----
-
-## Project structure
-
-```
-src/
-  App.tsx              route table — public routes + role-gated routes via ProtectedRoute
-  main.tsx             app entry point
-  pages/                one component per route (lazy-loaded except Login)
-  layout/
-    Layout.tsx          shared shell: nav, header, role-aware menu (NAV_ITEMS)
-  components/
-    ProtectedRoute.tsx  redirects based on session + role
-    Modal.tsx, ConfirmDialog.tsx, Toast.tsx, FieldError.tsx, icons.tsx
-    AdminSectionTabs.tsx, DoctorWorkspaceTabs.tsx
-    ErrorBoundary.tsx   catches render errors app-wide
-  features/
-    clinical/           clinical workspace data/model logic
-    dashboard/           dashboard data-fetching hook
-    patients/            patient medical history, visits, printable summary
-  hooks/
-    useAuth.ts, useFormErrors.ts, useToast.ts
-    useSessionExpiryWarning.ts   warns before the session cookie expires
-  services/
-    api.ts              thin fetch wrapper, all calls relative to "/api"
-  utils/
-    auth.ts             session restore/save/clear (cookie-based, not JWT-in-storage)
-    dashboardAlerts.ts, date.ts, download.ts, types.ts
-  config/
-    permissions.ts       roles, route access map, nav items, capability checks
-```
-
----
-
-## Authentication model
-
-Login is cookie-based, not token-in-localStorage:
-
-- `POST /api/auth/login` sets an `HttpOnly` session cookie — the frontend
-  never sees or stores the raw token.
-- `sessionStorage` holds only a small non-sensitive cache (`id`, `role`,
-  expiry) used to render the UI instantly without waiting on a network
-  round-trip; it is **not** the source of truth for access control.
-- On load, `restoreCurrentSession()` (`src/utils/auth.ts`) calls
-  `GET /api/auth/session` to ask the server whether the cookie is still
-  valid, and reconciles local state accordingly.
-- `useSessionExpiryWarning` proactively warns the user before the cookie
-  expires so they aren't surprised by a sudden logout mid-task.
-- Every real request still relies on the server validating the `HttpOnly`
-  cookie and the user's live role/permissions — the client-side role check
-  only controls navigation and what's rendered, never actual authorization.
-
----
-
-## `vercel.json`
-
-```json
-{
-  "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/proxy?path=:path*" },
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
-}
-```
-
-Must live at the **project root** (not under `src/`) — Vercel only reads it
-from there. The first rule sends API calls through `api/proxy.ts`, which
-authenticates the client address it forwards to Render. The second serves
-`index.html` for any other path so client-side routing survives a hard refresh
-or a direct link.
-
----
-
-## Testing
-
-```bash
-npm test
-```
-
-Vitest + jsdom. Current coverage includes `permissions.ts` (role/route
-access logic), `auth.ts` (session restore/save/clear), `api.ts` (request
-wrapper), `download.ts`, and the clinical workspace and dashboard data
-models/hooks.
-
----
-
-## Deployment notes (Vercel)
-
-- Keep `vercel.json` and `api/proxy.ts` at the project root.
-- Set `BACKEND_API_URL` in Vercel to the Render URL including `/api`.
-- Generate a long `LOGIN_PROXY_SECRET`, configure it in Vercel, and configure
-  the exact same value on Render. Never prefix this secret with `VITE_`.
-- On the **backend** side (Render), make sure `CLIENT_ORIGIN` includes this
-  app's exact deployed origin (production domain, and any preview URLs
-  you're actively testing), or requests will be rejected with a CORS
-  `403 Request origin is not allowed`.
+- **The page loads, but login or data requests fail:** make sure the backend
+  is running at `http://127.0.0.1:5000` and its `.env` has
+  `CLIENT_ORIGIN=http://localhost:5173`.
+- **The API proxy returns an error:** check the backend port in
+  `vite.config.ts`, then restart the frontend development server.
+- **A Vercel deployment cannot reach the API:** verify `BACKEND_API_URL`, the
+  matching `LOGIN_PROXY_SECRET` on both services, and the backend's
+  `CLIENT_ORIGIN` setting.
+- **Dependencies do not install:** confirm that Node.js 22 or newer is active,
+  then run `npm ci` again from the frontend directory.
